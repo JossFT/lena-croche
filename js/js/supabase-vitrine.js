@@ -1,0 +1,239 @@
+// =========================================================
+// COLE SUAS CREDENCIAIS DO SUPABASE AQUI:
+// =========================================================
+const SUPABASE_URL = "https://pdworavcrwakkgksfgaj.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_1X9LSWgAHBbhYU2CSZGP4w_g5SNAKyA";
+const SENHA_ADMIN = "lena123"; // Senha para abrir o painel na página
+// =========================================================
+
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let modoAdmin = false;
+let listaProdutosCache = [];
+
+$(document).ready(function () {
+    carregarVitrine();
+});
+
+// 1. Busca os produtos no banco do Supabase
+async function carregarVitrine() {
+    const { data, error } = await supabaseClient
+        .from('produtos')
+        .select('*')
+        .order('id', { ascending: true });
+
+    if (error) {
+        console.error("Erro ao carregar produtos:", error);
+        $("#lista-produtos").html('<p class="text-danger text-center">Erro ao carregar a coleção. Verifique sua conexão.</p>');
+        return;
+    }
+
+    listaProdutosCache = data;
+    renderizarCards();
+}
+
+// 2. Desenha os cards na tela
+function renderizarCards() {
+    const container = $("#lista-produtos");
+    container.empty();
+
+    if (listaProdutosCache.length === 0) {
+        container.html('<p class="text-center text-muted">Nenhum produto cadastrado no momento.</p>');
+        return;
+    }
+
+    listaProdutosCache.forEach((prod) => {
+        const botoesAdmin = modoAdmin ? `
+            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; display: flex; gap: 5px; justify-content: center;">
+                <button class="btn btn-xs btn-info" onclick="editarProduto(${prod.id})">
+                    <i class="fa fa-pencil"></i> Editar / Preço
+                </button>
+                <button class="btn btn-xs btn-danger" onclick="excluirProduto(${prod.id})">
+                    <i class="fa fa-trash"></i> Excluir
+                </button>
+            </div>
+        ` : "";
+
+        const cardHtml = `
+            <div class="col-lg-4 col-md-4 col-sm-6 portfolio-item-wrapper">
+                <div class="product-card">
+                    <a href="${prod.img_full}" class="portfolio-box" title="${prod.nome} - ${prod.preco}">
+                        <img src="${prod.img_thumb}" class="img-responsive" alt="${prod.nome}">
+                    </a>
+                    <div class="product-info">
+                        <span class="product-category">${prod.categoria}</span>
+                        <h3 class="product-name">${prod.nome}</h3>
+                        <div class="product-price">${prod.preco}</div>
+                        ${botoesAdmin}
+                    </div>
+                </div>
+            </div>
+        `;
+        container.append(cardHtml);
+    });
+
+    // Reativa o zoom nas fotos (Magnific Popup)
+    if ($.fn.magnificPopup) {
+        $('.popup-gallery').magnificPopup({
+            delegate: 'a.portfolio-box',
+            type: 'image',
+            tLoading: 'Carregando imagem #%curr%...',
+            mainClass: 'mfp-img-mobile',
+            gallery: {
+                enabled: true,
+                navigateByImgClick: true,
+                preload: [0, 1]
+            }
+        });
+    }
+}
+
+// --- CONTROLE DE ACESSO ---
+function entrarAdmin() {
+    const senha = prompt("Digite a senha de administrador:");
+    if (senha === SENHA_ADMIN) {
+        modoAdmin = true;
+        $("#admin-toolbar").slideDown();
+        renderizarCards();
+        $('html, body').animate({ scrollTop: $("#portfolio").offset().top - 60 }, 500);
+    } else if (senha !== null) {
+        alert("Senha incorreta!");
+    }
+}
+
+function sairAdmin() {
+    modoAdmin = false;
+    $("#admin-toolbar").slideUp();
+    renderizarCards();
+}
+
+// --- MODAIS E AÇÕES ---
+function prepararNovoProduto() {
+    $("#modalProdutoTitulo").text("Adicionar Novo Produto");
+    $("#prod-id").val("");
+    $("#prod-img-atual").val("");
+    $("#prod-categoria").val("");
+    $("#prod-nome").val("");
+    $("#prod-preco").val("R$ ");
+    $("#prod-img-file").val("");
+    $("#aviso-foto").text("Selecione uma foto do tapete.");
+}
+
+function editarProduto(id) {
+    const prod = listaProdutosCache.find(p => p.id === id);
+    if (!prod) return;
+
+    $("#modalProdutoTitulo").text("Editar Produto / Preço");
+    $("#prod-id").val(prod.id);
+    $("#prod-img-atual").val(prod.img_thumb);
+    $("#prod-categoria").val(prod.categoria);
+    $("#prod-nome").val(prod.nome);
+    $("#prod-preco").val(prod.preco);
+    $("#prod-img-file").val("");
+    $("#aviso-foto").text("Deixe em branco para manter a foto atual.");
+
+    $("#modalProduto").modal("show");
+}
+
+// 3. Salva novo produto ou atualiza existente no Supabase
+async function salvarProduto() {
+    const id = $("#prod-id").val();
+    const categoria = $("#prod-categoria").val().trim();
+    const nome = $("#prod-nome").val().trim();
+    const preco = $("#prod-preco").val().trim();
+    const fileInput = document.getElementById("prod-img-file");
+    let imgUrlFinal = $("#prod-img-atual").val();
+
+    if (!categoria || !nome || !preco) {
+        alert("Por favor, preencha Categoria, Nome e Preço.");
+        return;
+    }
+
+    if (!id && (!fileInput.files || !fileInput.files[0])) {
+        alert("Por favor, selecione uma foto para o novo produto.");
+        return;
+    }
+
+    const btnSalvar = $("#btnSalvarProduto");
+    btnSalvar.prop("disabled", true).text("Salvando...");
+
+    try {
+        // Se selecionou uma nova imagem, faz upload para o Supabase Storage
+        if (fileInput.files && fileInput.files[0]) {
+            const file = fileInput.files[0];
+            const extensao = file.name.split('.').pop();
+            const nomeArquivo = `tapete_${Date.now()}.${extensao}`;
+
+            const { error: uploadError } = await supabaseClient.storage
+                .from('vitrine')
+                .upload(nomeArquivo, file);
+
+            if (uploadError) throw uploadError;
+
+            // Pega a URL pública da foto recém-enviada
+            const { data: publicUrlData } = supabaseClient.storage
+                .from('vitrine')
+                .getPublicUrl(nomeArquivo);
+
+            imgUrlFinal = publicUrlData.publicUrl;
+        }
+
+        if (id) {
+            // Atualizar produto existente
+            const prodOriginal = listaProdutosCache.find(p => p.id == id);
+            const imgFullFinal = (fileInput.files && fileInput.files[0]) ? imgUrlFinal : prodOriginal.img_full;
+
+            const { error } = await supabaseClient
+                .from('produtos')
+                .update({
+                    categoria: categoria,
+                    nome: nome,
+                    preco: preco,
+                    img_thumb: imgUrlFinal,
+                    img_full: imgFullFinal
+                })
+                .eq('id', id);
+
+            if (error) throw error;
+        } else {
+            // Inserir novo produto
+            const { error } = await supabaseClient
+                .from('produtos')
+                .insert([{
+                    categoria: categoria,
+                    nome: nome,
+                    preco: preco,
+                    img_thumb: imgUrlFinal,
+                    img_full: imgUrlFinal
+                }]);
+
+            if (error) throw error;
+        }
+
+        $("#modalProduto").modal("hide");
+        await carregarVitrine();
+
+    } catch (err) {
+        console.error("Erro ao salvar:", err);
+        alert("Ocorreu um erro ao salvar: " + err.message);
+    } finally {
+        btnSalvar.prop("disabled", false).text("Salvar Produto");
+    }
+}
+
+// 4. Excluir produto
+async function excluirProduto(id) {
+    if (!confirm("Tem certeza que deseja excluir este produto da vitrine?")) return;
+
+    const { error } = await supabaseClient
+        .from('produtos')
+        .delete()
+        .eq('id', id);
+
+    if (error) {
+        alert("Erro ao excluir: " + error.message);
+        return;
+    }
+
+    await carregarVitrine();
+}

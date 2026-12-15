@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lena Crochê - Tapetes Exclusivos Feitos à Mão</title>
+
+    <!-- Frameworks e Estilos -->
+    <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/magnific-popup.js/1.1.0/magnific-popup.min.css" rel="stylesheet">
+    <link href="css/estilo.css" rel="stylesheet">
+</head>
+<body id="page-top">
+
+    <!-- Navegação Superior Fixa -->
+    <nav id="mainNav" class="navbar navbar-default navbar-fixed-top">
+        <div class="container-fluid">
+            <div class="navbar-header">
+                <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-example-navbar-collapse-1">
+                    <span class="sr-only">Menu de navegação</span> Menu <i class="fa fa-bars"></i>
+                </button>
+                <a class="navbar-brand page-scroll brand-highlight" href="#page-top">Lena Crochê</a>
+            </div>
+
+            <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
+                <ul class="nav navbar-nav navbar-right">
+                    <li><a class="page-scroll" href="#sobre">Sobre</a></li>
+                    <li><a class="page-scroll" href="#diferenciais">Diferenciais</a></li>
+                    <li><a class="page-scroll" href="#portfolio">Galeria de Tapetes</a></li>
+                    <li><a class="page-scroll" href="#contato">Como Comprar</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Capa / Header -->
+    <header>
+        <div class="header-content">
+            <div class="header-content-inner">
+                <h1 id="homeHeading">Tapetes de Crochê Feitos com Amor e Carinho</h1>
+                <hr>
+                <p>Peças artesanais exclusivas para deixar sua casa ainda mais aconchegante. Escolha seu modelo favorito, consulte disponibilidade e faça seu pedido direto pelo WhatsApp com pagamento facilitado via Pix!</p>
+                <a href="#portfolio" class="btn btn-primary btn-xl page-scroll">Ver Coleção</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Seção Sobre -->
+    <section class="bg-primary" id="sobre">
+        <div class="container text-center">
+            <h2 class="section-heading">Arte e Aconchego para o seu Lar</h2>
+            <hr class="light">
+            <p class="text-faded">Cada tapete de crochê é produzido artesanalmente com fios de alta qualidade, garantindo durabilidade, toque macio e um acabamento impecável para enriquecer a decoração do seu ambiente.</p>
+            <a href="#portfolio" class="page-scroll btn btn-default btn-xl">Conheça Nossos Modelos</a>
+        </div>
+    </section>
+
+    <!-- Seção Diferenciais -->
+    <section id="diferenciais">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12 text-center">
+                    <h2 class="section-heading">Por que escolher nossos tapetes?</h2>
+                    <hr class="primary">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-3 col-md-6 text-center">
+                    <div class="service-box">
+                        <i class="fa fa-4x fa-heart text-primary"></i>
+                        <h3>100% Feito à Mão</h3>
+                        <p class="text-muted">Trabalho artesanal dedicado em cada ponto.</p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 text-center">
+                    <div class="service-box">
+                        <i class="fa fa-4x fa-star text-primary"></i>
+                        <h3>Qualidade</h3>
+                        <p class="text-muted">Material resistente, macio e lavável.</p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 text-center">
+                    <div class="service-box">
+                        <i class="fa fa-4x fa-money text-primary"></i>
+                        <h3>Pagamento Pix</h3>
+                        <p class="text-muted">Prático, rápido e seguro via chave ou QR Code.</p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6 text-center">
+                    <div class="service-box">
+                        <i class="fa fa-4x fa-whatsapp text-primary"></i>
+                        <h3>Atendimento Direto</h3>
+                        <p class="text-muted">Tire dúvidas e escolha detalhes pelo WhatsApp.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Vitrine / Galeria de Tapetes (Carregada Dinamicamente via Supabase) -->
+    <section id="portfolio">
+        <div class="container">
+            <div class="row text-center" style="margin-bottom: 30px;">
+                <h2 class="section-heading">Nossa Coleção Exclusiva</h2>
+                <hr class="primary">
+                
+                <!-- Barra Admin (Oculta por padrão) -->
+                <div id="admin-toolbar" style="display: none; margin-top: 20px; padding: 15px; background: #f8f9fa; border: 1px dashed #ccc; border-radius: 8px;">
+                    <h4 style="margin-top: 0; color: #333;"><i class="fa fa-lock"></i> Painel Administrativo Online</h4>
+                    <button class="btn btn-success" data-toggle="modal" data-target="#modalProduto" onclick="prepararNovoProduto()">
+                        <i class="fa fa-plus"></i> Adicionar Novo Produto
+                    </button>
+                    <button class="btn btn-default" onclick="sairAdmin()">
+                        <i class="fa fa-sign-out"></i> Sair do Admin
+                    </button>
+                    <p class="text-muted" style="font-size: 12px; margin-top: 10px; margin-bottom: 0;">
+                        * Todas as alterações são salvas diretamente na nuvem e aparecem na hora para os clientes.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Container onde os produtos carregam do Supabase -->
+            <div class="row popup-gallery" id="lista-produtos">
+                <div class="col-xs-12 text-center" style="padding: 40px;">
+                    <i class="fa fa-spinner fa-spin fa-3x text-primary"></i>
+                    <p style="margin-top: 10px;">Carregando coleção...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Como Comprar e Contato -->
+    <section id="contato">
+        <div class="container text-center">
+            <h2 class="section-heading">Gostou de algum modelo? Entre em contato!</h2>
+            <hr class="primary">
+            <p>Atendemos de forma rápida e personalizada. Clique no botão abaixo para conversar no WhatsApp, tirar dúvidas sobre frete/cores e receber o QR Code/link Pix para pagamento!</p>
+            
+            <a href="https://wa.me/5511992712424?text=Olá!%20Gostaria%20de%20saber%20mais%20sobre%20os%20tapetes%20de%20crochê" target="_blank" class="btn btn-success btn-xl" style="background-color:#25D366; border-color:#25D366; font-size:20px;">
+                <i class="fa fa-whatsapp"></i> Falar no WhatsApp
+            </a>
+
+            <div style="margin-top: 50px; padding-top: 20px; border-top: 1px solid #eee;">
+                <small class="text-muted">Lena Crochê &copy; 2026 | 
+                    <a href="javascript:void(0)" onclick="entrarAdmin()" style="color: #999;"><i class="fa fa-cog"></i> Gerenciar Vitrine</a>
+                </small>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal Adicionar / Editar Produto -->
+    <div class="modal fade" id="modalProduto" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title" id="modalProdutoTitulo">Produto</h4>
+                </div>
+                <div class="modal-body">
+                    <form id="formProduto">
+                        <input type="hidden" id="prod-id">
+                        <input type="hidden" id="prod-img-atual">
+                        
+                        <div class="form-group">
+                            <label>Categoria</label>
+                            <input type="text" class="form-control" id="prod-categoria" placeholder="Ex: Jogo de Cozinha, Mesa Posta, Kit Especial" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Nome do Produto</label>
+                            <input type="text" class="form-control" id="prod-nome" placeholder="Ex: Kit 2 Tapetes (60cm e 45cm)" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Preço (R$)</label>
+                            <input type="text" class="form-control" id="prod-preco" placeholder="Ex: R$ 85,00" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Foto do Produto (Celular ou Computador)</label>
+                            <input type="file" class="form-control" id="prod-img-file" accept="image/*">
+                            <small class="text-muted" id="aviso-foto">Selecione uma imagem (JPG/PNG).</small>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="btnSalvarProduto" onclick="salvarProduto()">Salvar Produto</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts JS -->
+    <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/magnific-popup.js/1.1.0/jquery.magnific-popup.min.js"></script>
+    <script src="https://unpkg.com/scrollreveal"></script>
+    
+    <!-- SDK Oficial do Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- Scripts do Projeto -->
+    <script src="js/supabase-vitrine.js"></script>
+    <script src="js/scripts.js"></script>
+</body>
+</html>
