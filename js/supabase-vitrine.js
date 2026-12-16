@@ -10,32 +10,38 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let modoAdmin = false;
 let listaProdutosCache = [];
 
-$(document).ready(async function () {
-    // Mantém o painel ativo automaticamente se já houver sessão logada neste navegador
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (session) {
-        modoAdmin = true;
-        $("#admin-toolbar").show();
-    }
-
+$(document).ready(function () {
+    // 1. Carrega a vitrine imediatamente, sem depender da checagem de sessão
     carregarVitrine();
+
+    // 2. Verifica em paralelo se já existe uma sessão de administrador ativa
+    supabaseClient.auth.getSession()
+        .then(({ data, error }) => {
+            if (!error && data && data.session) {
+                modoAdmin = true;
+                $("#admin-toolbar").show();
+                renderizarCards();
+            }
+        })
+        .catch((err) => console.warn("Sessão não verificada:", err));
 });
 
 // 1. Busca os produtos no banco do Supabase
 async function carregarVitrine() {
-    const { data, error } = await supabaseClient
-        .from('produtos')
-        .select('*')
-        .order('id', { ascending: true });
+    try {
+        const { data, error } = await supabaseClient
+            .from('produtos')
+            .select('*')
+            .order('id', { ascending: true });
 
-    if (error) {
-        console.error("Erro ao carregar produtos:", error);
+        if (error) throw error;
+
+        listaProdutosCache = data || [];
+        renderizarCards();
+    } catch (err) {
+        console.error("Erro ao carregar produtos:", err);
         $("#lista-produtos").html('<p class="text-danger text-center">Erro ao carregar a coleção. Verifique sua conexão.</p>');
-        return;
     }
-
-    listaProdutosCache = data;
-    renderizarCards();
 }
 
 // 2. Desenha os cards na tela
@@ -98,7 +104,7 @@ function renderizarCards() {
 async function entrarAdmin() {
     if (modoAdmin) {
         $("#admin-toolbar").slideDown();
-        $('html, body').animate({ scrollTop: $("#portfolio").offset().top - 60 }, 500);
+        $('html, body').animate({ scrollTop:$("#portfolio").offset().top - 60 }, 500);
         return;
     }
 
@@ -121,7 +127,7 @@ async function entrarAdmin() {
     modoAdmin = true;
     $("#admin-toolbar").slideDown();
     renderizarCards();
-    $('html, body').animate({ scrollTop: $("#portfolio").offset().top - 60 }, 500);
+    $('html, body').animate({ scrollTop:$("#portfolio").offset().top - 60 }, 500);
 }
 
 async function sairAdmin() {
@@ -241,7 +247,7 @@ async function salvarProduto() {
             imgUrlFinal = publicUrlData.publicUrl;
         }
 
-        if (id) {
+if (id) {
             const prodOriginal = listaProdutosCache.find(p => p.id == id);
             const imgFullFinal = (fileInput.files && fileInput.files[0]) ? imgUrlFinal : prodOriginal.img_full;
 
