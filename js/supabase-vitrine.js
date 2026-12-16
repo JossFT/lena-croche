@@ -1,9 +1,8 @@
 // =========================================================
-// CREDENCIAIS DO SUPABASE:
+// CREDENCIAIS PÚBLICAS DO SUPABASE (ZERO SENHAS NO CÓDIGO)
 // =========================================================
 const SUPABASE_URL = "https://pdworavcrwakkgksfgaj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_1X9LSWgAHBbhYU2CSZGP4w_g5SNAKyA";
-const SENHA_ADMIN = "lena123"; // Senha para abrir o painel na página
 // =========================================================
 
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -11,7 +10,14 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let modoAdmin = false;
 let listaProdutosCache = [];
 
-$(document).ready(function () {
+$(document).ready(async function () {
+    // Mantém o painel ativo automaticamente se já houver sessão logada neste navegador
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (session) {
+        modoAdmin = true;
+        $("#admin-toolbar").show();
+    }
+
     carregarVitrine();
 });
 
@@ -88,20 +94,38 @@ function renderizarCards() {
     }
 }
 
-// --- CONTROLE DE ACESSO ---
-function entrarAdmin() {
-    const senha = prompt("Digite a senha de administrador:");
-    if (senha === SENHA_ADMIN) {
-        modoAdmin = true;
+// --- CONTROLE DE ACESSO VIA SUPABASE AUTH ---
+async function entrarAdmin() {
+    if (modoAdmin) {
         $("#admin-toolbar").slideDown();
-        renderizarCards();
         $('html, body').animate({ scrollTop: $("#portfolio").offset().top - 60 }, 500);
-    } else if (senha !== null) {
-        alert("Senha incorreta!");
+        return;
     }
+
+    const email = prompt("Digite o e-mail do administrador:");
+    if (!email) return;
+
+    const password = prompt("Digite a senha:");
+    if (!password) return;
+
+    const { error } = await supabaseClient.auth.signInWithPassword({
+        email: email.trim(),
+        password: password
+    });
+
+    if (error) {
+        alert("Acesso negado: e-mail ou senha inválidos.");
+        return;
+    }
+
+    modoAdmin = true;
+    $("#admin-toolbar").slideDown();
+    renderizarCards();
+    $('html, body').animate({ scrollTop: $("#portfolio").offset().top - 60 }, 500);
 }
 
-function sairAdmin() {
+async function sairAdmin() {
+    await supabaseClient.auth.signOut();
     modoAdmin = false;
     $("#admin-toolbar").slideUp();
     renderizarCards();
@@ -143,7 +167,7 @@ function otimizarImagemParaWeb(file) {
             const img = new Image();
             img.onload = function () {
                 const canvas = document.createElement('canvas');
-                const MAX_SIZE = 1000; // Resolução ideal para vitrine e zoom sem pesar no 4G
+                const MAX_SIZE = 1000;
                 let width = img.width;
                 let height = img.height;
 
@@ -163,7 +187,7 @@ function otimizarImagemParaWeb(file) {
                 canvas.toBlob((blob) => {
                     if (blob) resolve(blob);
                     else reject(new Error("Falha ao processar a imagem."));
-                }, 'image/jpeg', 0.82); // Qualidade 82%
+                }, 'image/jpeg', 0.82);
             };
             img.onerror = () => reject(new Error("Formato de imagem não suportado pelo navegador. Se estiver no iPhone, tente selecionar a foto novamente ou enviar em JPG/PNG."));
             img.src = e.target.result;
@@ -196,7 +220,6 @@ async function salvarProduto() {
     btnSalvar.prop("disabled", true).text("Otimizando e salvando...");
 
     try {
-        // Se selecionou uma nova imagem, otimiza e faz upload para o Supabase Storage
         if (fileInput.files && fileInput.files[0]) {
             const fileOriginal = fileInput.files[0];
             const imagemOtimizada = await otimizarImagemParaWeb(fileOriginal);
@@ -211,7 +234,6 @@ async function salvarProduto() {
 
             if (uploadError) throw uploadError;
 
-            // Pega a URL pública da foto recém-enviada
             const { data: publicUrlData } = supabaseClient.storage
                 .from('vitrine')
                 .getPublicUrl(nomeArquivo);
@@ -220,7 +242,6 @@ async function salvarProduto() {
         }
 
         if (id) {
-            // Atualizar produto existente
             const prodOriginal = listaProdutosCache.find(p => p.id == id);
             const imgFullFinal = (fileInput.files && fileInput.files[0]) ? imgUrlFinal : prodOriginal.img_full;
 
@@ -237,7 +258,6 @@ async function salvarProduto() {
 
             if (error) throw error;
         } else {
-            // Inserir novo produto
             const { error } = await supabaseClient
                 .from('produtos')
                 .insert([{
@@ -256,7 +276,7 @@ async function salvarProduto() {
 
     } catch (err) {
         console.error("Erro ao salvar:", err);
-        alert("Ocorreu um erro ao salvar: " + err.message);
+        alert("Erro ao salvar (verifique se está logado): " + err.message);
     } finally {
         btnSalvar.prop("disabled", false).text("Salvar Produto");
     }
@@ -272,7 +292,7 @@ async function excluirProduto(id) {
         .eq('id', id);
 
     if (error) {
-        alert("Erro ao excluir: " + error.message);
+        alert("Erro ao excluir (verifique se está logado): " + error.message);
         return;
     }
 
