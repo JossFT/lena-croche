@@ -1,5 +1,5 @@
 // =========================================================
-// COLE SUAS CREDENCIAIS DO SUPABASE AQUI:
+// CREDENCIAIS DO SUPABASE:
 // =========================================================
 const SUPABASE_URL = "https://pdworavcrwakkgksfgaj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_1X9LSWgAHBbhYU2CSZGP4w_g5SNAKyA";
@@ -116,7 +116,7 @@ function prepararNovoProduto() {
     $("#prod-nome").val("");
     $("#prod-preco").val("R$ ");
     $("#prod-img-file").val("");
-    $("#aviso-foto").text("Selecione uma foto do tapete.");
+    $("#aviso-foto").text("Selecione uma foto do tapete (otimizada automaticamente para web).");
 }
 
 function editarProduto(id) {
@@ -133,6 +133,44 @@ function editarProduto(id) {
     $("#aviso-foto").text("Deixe em branco para manter a foto atual.");
 
     $("#modalProduto").modal("show");
+}
+
+// Converte e redimensiona qualquer foto (inclusive de celular/iPhone) para JPEG leve (~250KB)
+function otimizarImagemParaWeb(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const img = new Image();
+            img.onload = function () {
+                const canvas = document.createElement('canvas');
+                const MAX_SIZE = 1000; // Resolução ideal para vitrine e zoom sem pesar no 4G
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height && width > MAX_SIZE) {
+                    height *= MAX_SIZE / width;
+                    width = MAX_SIZE;
+                } else if (height > MAX_SIZE) {
+                    width *= MAX_SIZE / height;
+                    height = MAX_SIZE;
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+
+                canvas.toBlob((blob) => {
+                    if (blob) resolve(blob);
+                    else reject(new Error("Falha ao processar a imagem."));
+                }, 'image/jpeg', 0.82); // Qualidade 82%
+            };
+            img.onerror = () => reject(new Error("Formato de imagem não suportado pelo navegador. Se estiver no iPhone, tente selecionar a foto novamente ou enviar em JPG/PNG."));
+            img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error("Erro ao ler o arquivo selecionado."));
+        reader.readAsDataURL(file);
+    });
 }
 
 // 3. Salva novo produto ou atualiza existente no Supabase
@@ -155,18 +193,21 @@ async function salvarProduto() {
     }
 
     const btnSalvar = $("#btnSalvarProduto");
-    btnSalvar.prop("disabled", true).text("Salvando...");
+    btnSalvar.prop("disabled", true).text("Otimizando e salvando...");
 
     try {
-        // Se selecionou uma nova imagem, faz upload para o Supabase Storage
+        // Se selecionou uma nova imagem, otimiza e faz upload para o Supabase Storage
         if (fileInput.files && fileInput.files[0]) {
-            const file = fileInput.files[0];
-            const extensao = file.name.split('.').pop();
-            const nomeArquivo = `tapete_${Date.now()}.${extensao}`;
+            const fileOriginal = fileInput.files[0];
+            const imagemOtimizada = await otimizarImagemParaWeb(fileOriginal);
+            const nomeArquivo = `tapete_${Date.now()}.jpg`;
 
             const { error: uploadError } = await supabaseClient.storage
                 .from('vitrine')
-                .upload(nomeArquivo, file);
+                .upload(nomeArquivo, imagemOtimizada, {
+                    contentType: 'image/jpeg',
+                    upsert: false
+                });
 
             if (uploadError) throw uploadError;
 
